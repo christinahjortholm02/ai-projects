@@ -1,7 +1,6 @@
 # Books to Scrape
 
 ![Screenshot of the catalogue page](screenshot.png)
-<!-- TODO: add screenshot.png to this folder (a screenshot of catalogue.html in the browser) -->
 
 ## Purpose
 A small data pipeline in three steps:
@@ -80,33 +79,42 @@ Dependencies (`requirements.txt`): `requests`, `beautifulsoup4`, `supabase`,
 CDN.
 
 ## Learning
-**What I learned**
-- How web scraping works: download the HTML with `requests`, then search it with
-  BeautifulSoup for the right tags and classes. You first inspect the page in the browser
-  to see where the data sits.
-- Pagination: instead of hard-coding 50 pages, the scraper follows the "next" button and
-  stops when it no longer exists.
-- Data that isn't plain text needs converting. The star rating is a CSS class word
-  (`"Three"`), turned into a number with a dictionary.
-- Databases: the difference between insert and **upsert**. With a unique `url` column,
-  re-running the upload updates rows instead of duplicating them.
-- Security: a Supabase **secret** key bypasses all protection and must stay in `.env`,
-  while the **publishable** key is meant for web pages, and **row level security** decides
-  what it can do.
+Before this project I'd never scraped a website or used a real database, so most of it was
+new.
 
-**Challenge: keeping the database key safe on a public page**
-My first catalogue page had my Supabase details pasted straight into the HTML, and I
-wasn't sure which key was safe to publish. During the audit I learned that only the
-publishable key may ever be in a web page, and only if row level security limits it. So
-I wrote `schema.sql`, which turns RLS on and allows read-only access. I kept the secret key
-only in `.env` (ignored by Git), added `.env.example` with empty values, and removed the
-old duplicate page.
+Scraping turned out to be less magic than I thought. You open the page in the browser,
+inspect where the data sits (every book is inside an `<article class="product_pod">`), and
+then tell BeautifulSoup to find exactly those tags. A few things needed converting. The
+rating is a word in a CSS class (`star-rating Three`), so I mapped the words to numbers
+with a dictionary. Prices first came out as `Â£51.77`, which was an encoding problem and
+was fixed by setting `response.encoding = "utf-8"`. Instead of hard-coding 50 pages, the
+scraper follows the "next" button until it disappears.
 
-**A smaller one:** the cover image addresses contain a random-looking part that can't be
-worked out from the title. I solved it by scraping the real image links with
-`add_covers.py`, which stores them in the page. A related bug was that prices came out as
-`Â£51.77` because of a character-encoding problem. Setting `response.encoding = "utf-8"`
-fixed it.
+On the database side I learned the difference between insert and upsert. Because `url` is
+unique, I can run the upload twice without getting 2,000 books.
+
+**A challenge: which key goes where.** My first live version of the catalogue had my
+Supabase project URL and key pasted straight into the HTML, and I pushed it before really
+understanding what that meant. The audit flagged it. That's when I learned that Supabase
+has two kinds of keys. The *secret* key ignores all protection and must only ever live in
+`.env`. The *publishable* key is meant to be in a web page, but only if row level security
+decides what it's allowed to do. So I wrote `schema.sql`, which turns RLS on with a
+read-only policy, added `.env.example` with empty values, and deleted the duplicate page.
+The publishable key is still in `catalogue.html` on purpose, and I checked in the database
+that it can only read.
+
+**A second one: "Failed to fetch".** A few days before the deadline I opened the catalogue
+and it just said `Couldn't load books: TypeError: Failed to fetch`. Nothing in my code had
+changed. It turned out that free Supabase projects go to sleep when nobody uses them, and
+mine had been idle for weeks, so the browser got no answer at all. That's what "Failed to
+fetch" means: not an error from the server, but no response. Waking the project up fixed
+it for me. But whoever grades this will probably open it on a sleeping project too, so I
+wrapped the database call in `try`/`catch` with an 8-second timeout. Now the page falls
+back to the copy of the 1,000 books that's built into the file and shows a short notice.
+
+The audit also caught that `books.csv` didn't have the `image_url` column that my newer
+scraper writes, so the CSV, the upload script and the page didn't match. I regenerated the
+CSV and made the upload include the images.
 
 ## Limitations and assistance
 **Limitations**

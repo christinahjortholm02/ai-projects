@@ -1,7 +1,6 @@
 # Episodely: TVmaze API
 
 ![Screenshot of Episodely](screenshot.png)
-<!-- TODO: add screenshot.png to this folder (e.g. a show page with seasons and episodes) -->
 
 ## Purpose
 Episodely is a single-page web app (`index.html`) that uses the free
@@ -53,25 +52,31 @@ An internet connection is needed for the API and for Google Fonts. Configuration
 applicable, because the TVmaze API is public and needs no key.
 
 ## Learning
-**What I learned**
-- How a REST API works: each URL (endpoint) returns one kind of data as JSON, and you read
-  the documentation to find which endpoint gives what.
-- `fetch()` with `async`/`await` to wait for an answer without freezing the page, and
-  checking `response.status` before using the data (404 means not found, 429 means too
-  many requests).
-- `embed[]` parameters let one request return a show *with* its episodes and cast, and
-  `Promise.all` sends several requests at the same time instead of one after another.
+This was my first time using an API directly instead of scraping a page, and it felt much
+cleaner. You ask a URL a question and get JSON back.
 
-**Challenge: one show needs data from several endpoints**
-A show page needs details, episodes, cast, crew, seasons and images. Loading them one after
-another would be slow, and the page would change as each part arrived. I combined what I could with
-`embed[]` and sent the remaining requests in parallel with `Promise.all`, so the page waits
-once and then draws everything together.
+The basics I learned: every feature maps to an endpoint (search, look up by IMDb ID, show
+details, people), and you read the TVmaze docs to find the right one. `fetch()` with
+`async`/`await` lets the page wait for the answer without freezing. And you have to check
+`response.status` before trusting the data. A 404 just means "not found", which should be
+a friendly message, not a crash. A 429 means too many requests (TVmaze allows about 20 every 10 seconds),
+which is easy to hit if you click around fast, so the page tells you to wait a few seconds.
 
-**A second one: trusting API data.** Summaries from TVmaze contain HTML, and I was putting
-API text straight into my page. In the audit I learned this can be risky, so text is now
-escaped with `esc()`, summaries are turned into plain text with `DOMParser`, and links and
-images go through `safeUrl()`, which only allows `http(s)` addresses.
+**A challenge: one show page needs six kinds of data.** The details, episodes, cast, crew,
+seasons and images all come from different endpoints. Requesting them one after another
+would be slow, and the page would fill in bit by bit. Two things solve that. TVmaze lets you `embed[]`
+episodes, cast and the next episode into the main show request, and the remaining requests
+can go out at the same time with `Promise.all`. Then the page waits once and draws
+everything together.
+
+**What the audit changed.** I had kept two files, `interface.html` and `interfacev2.html`,
+because I built the second version next to the first instead of over it. For someone opening the repo,
+though, it wasn't clear which one was the real one. I renamed v2 to `index.html` and
+removed the old file. It's still in the Git history, so nothing is really lost. Reviewing
+the code also made me realise I was putting text and links from the API straight into my
+page. TVmaze is trustworthy, but it's a bad habit, so text now goes through `esc()`, and
+links and images go through `safeUrl()`, which only allows normal `http(s)` addresses.
+Links that open in a new tab also got `rel="noopener"`.
 
 ## Limitations and assistance
 **Limitations**

@@ -1,7 +1,6 @@
 # My Momentum: a Momentum Dash replica
 
 ![Screenshot of the new tab page](screenshot.png)
-<!-- TODO: add screenshot.png to this folder (a screenshot of a new tab with the extension loaded) -->
 
 ## Purpose
 A Chrome extension (Manifest V3) that replaces Chrome's new tab page with a calm start
@@ -62,25 +61,37 @@ the top of `script.js` to your own name, then click the reload icon on the exten
 | `icons/` | extension icons (16, 48, 128 px) |
 
 ## Learning
-**What I learned**
-- A Chrome extension is a normal web page plus a `manifest.json`. The single line
-  `"chrome_url_overrides": {"newtab": "index.html"}` is what makes Chrome show my page
-  instead of its own new tab.
-- How JavaScript finds elements (`getElementById`), changes them (`textContent`, `hidden`)
-  and reacts to the user (`addEventListener` on `keydown` and `click`).
-- `setInterval` re-runs a function on a timer. I call `updateClock()` once straight away,
-  otherwise the page is blank for the first second.
-- `localStorage` keeps data after the tab or Chrome is closed, but it only stores text.
+This was the first thing I ever put on GitHub, so a lot of what I learned was about Git as
+much as JavaScript.
 
-**Challenge: making the focus reset every day**
-Saving the focus in `localStorage` alone would keep it forever, which isn't how a *daily*
-focus should work. I solved it by also saving the date (`focusDate`, from
-`new Date().toDateString()`). When the page opens, it only shows the saved focus if that
-date is today; otherwise it asks again.
+On the code side, the part that clicked for me was how little a Chrome extension really
+is. It's a normal HTML page, and one line in `manifest.json`
+(`"chrome_url_overrides": {"newtab": "index.html"}`) tells Chrome to show it instead of
+the normal new tab. I also got comfortable with the basic loop of finding an element
+(`getElementById`), changing it (`textContent`, `hidden`) and reacting to the user
+(`addEventListener`). One small thing I didn't expect: if you only use `setInterval`, the
+clock stays empty for the first second, so `updateClock()` has to be called once straight
+away as well.
 
-**A smaller one:** setting the photo URL directly makes it pop in half-loaded. I load it into an
-`Image()` object in the background and only set it as the background (with a CSS fade)
-in its `onload` handler.
+The daily focus took the most thinking. Saving it in `localStorage` was easy, but then it
+just stayed there forever, and a "focus for today" shouldn't still be there tomorrow. The
+fix was to save the date next to it (`focusDate`) and only show the saved focus if that
+date is today.
+
+**A challenge: getting it onto GitHub.** I sign in to GitHub with Google, so when Git asked
+for a username and password on the first push, I didn't have a password to give it. I
+ended up installing the GitHub CLI and running `gh auth login`, which signs in through the
+browser instead. Along the way I understood the difference between a commit (saved on my
+laptop) and a push (sent to GitHub), because for a while I had commits that existed
+locally but not online.
+
+**What the audit taught me.** My first version had my own first name hard-coded in
+`script.js` for the greeting. It's not a secret, but the audit pointed out that it's
+personal data in a public repo, and it's a setting people should change anyway. So the
+code now says `"friend"`, and the README explains how to put your own name in. I also had
+a test file called `deleteme.txt` that I'd committed while learning Git and forgotten
+about. Small things, but I wouldn't have noticed them without going through every tracked
+file.
 
 ## Limitations and assistance
 **Limitations**
