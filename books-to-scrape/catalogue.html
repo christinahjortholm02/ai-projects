@@ -229,15 +229,24 @@ async function loadBooks() {
     if (!Object.keys(COVERS).length) showNotice("The real covers haven't been added yet. In Terminal, run  python3 add_covers.py  in this folder, then reload the page.");
     return BOOKS;
   }
-  const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const all = [];
-  for (let start = 0; ; start += 1000) {
-    const { data, error } = await client.from(TABLE_NAME)
-      .select("id, title, price_gbp, rating, availability, url, image_url")
-      .order("id").range(start, start + 999);
-    if (error) throw error;
-    all.push(...data);
-    if (data.length < 1000) break;
+  try {
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    for (let start = 0; ; start += 1000) {
+      const { data, error } = await client.from(TABLE_NAME)
+        .select("id, title, price_gbp, rating, availability, url, image_url")
+        .order("id").range(start, start + 999)
+        .abortSignal(AbortSignal.timeout(8000));   // give up after 8 seconds instead of waiting forever
+      if (error) throw error;
+      all.push(...data);
+      if (data.length < 1000) break;
+    }
+  } catch (err) {
+    // Supabase didn't answer (e.g. a free project that is paused, or no internet).
+    // Instead of an error page, fall back to the 1,000 books built into this file.
+    console.warn("Supabase unavailable, using built-in data:", err);
+    showNotice("The live database isn't responding right now (free Supabase projects pause when unused), so you're seeing the built-in copy of the same 1,000 books.");
+    return BOOKS;
   }
   if (!all.length) showNotice("Connected, but no rows came back. Check that the table has data and that the read policy exists.");
   else if (!all.some(b => b.image_url)) showNotice("No cover images found. Run schema.sql in Supabase (it includes the image_url column), then run  python3 supabase_books.py write  again to fill in the covers.");
